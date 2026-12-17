@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#042f2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TripMate" />
+  <meta name="description" content="TripMate — your coastal Karnataka travel companion." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>TripMate — Dandeli & Coastal Karnataka</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-deep: #021c17;
+      --bg-mid: #05382c;
+      --glass-bg: rgba(10, 46, 38, 0.56);
+      --glass-bg-strong: rgba(7, 36, 30, 0.78);
+      --glass-border: rgba(110, 231, 183, 0.20);
+      --glass-highlight: rgba(167, 243, 208, 0.12);
+    }
+
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.24) 0%, transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(20, 184, 166, 0.20) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(5, 150, 105, 0.18) 0%, transparent 48%),
+        linear-gradient(155deg, #021a15 0%, #052e25 48%, #031c1a 100%);
+      background-attachment: fixed;
+      color: #ecfdf5;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100vh;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 10px 30px -10px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .glass-card-hover {
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .glass-card-hover:hover {
+      background: rgba(14, 62, 51, 0.68);
+      border-color: rgba(110, 231, 183, 0.38);
+      transform: translateY(-1px);
+    }
+
+    .glass-header {
+      background: rgba(3, 28, 23, 0.72);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid rgba(110, 231, 183, 0.16);
+    }
+
+    .glass-dock {
+      background: rgba(3, 28, 23, 0.84);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid rgba(110, 231, 183, 0.2);
+    }
+
+    .glass-input {
+      background: rgba(2, 24, 20, 0.62);
+      border: 1px solid rgba(110, 231, 183, 0.22);
+      color: #ecfdf5;
+    }
+    .glass-input::placeholder {
+      color: rgba(167, 243, 208, 0.45);
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: #34d399;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25);
+    }
+    .glass-input option {
+      background-color: #042f2e;
+      color: #ecfdf5;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .live-dot {
+      position: relative;
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #34d399;
+    }
+    .live-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #34d399;
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: rgba(4, 34, 28, 0.94);
+      color: #ecfdf5;
+      border: 1px solid rgba(110, 231, 183, 0.3);
+      border-radius: 12px;
+      backdrop-filter: blur(12px);
+    }
+    .leaflet-popup-tip {
+      background: rgba(4, 34, 28, 0.94);
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-100">
+
+  <!-- Frosted Glass Top Header -->
+  <header class="sticky top-0 z-30 glass-header">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400/30 to-teal-500/20 border border-emerald-300/30 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-950/50">
+          <i data-lucide="compass" class="w-5 h-5 text-emerald-300"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white truncate">TripMate</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-300/25 text-[10px] font-semibold text-emerald-200">LIVE</span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-emerald-200/75 truncate">Dandeli &amp; Coastal Karnataka · Dec 17–21</p>
+        </div>
+      </div>
+
+      <!-- Desktop Glass Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-black/25 border border-emerald-300/15 p-1 rounded-2xl backdrop-blur-md" aria-label="Main Navigation">
+        <button type="button" data-tab-btn="home" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs lg:text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Home
+        </button>
+        <button type="button" data-tab-btn="map" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs lg:text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="navigation" class="w-4 h-4"></i> Live Map
+        </button>
+        <button type="button" data-tab-btn="guide" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs lg:text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="map" class="w-4 h-4"></i> Guide &amp; Menu
+        </button>
+        <button type="button" data-tab-btn="accountant" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs lg:text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="wallet" class="w-4 h-4"></i> Accountant
+        </button>
+        <button type="button" data-tab-btn="prep" class="nav-pill px-3.5 py-1.5 rounded-xl text-xs lg:text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i> Pack &amp; Alerts
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="open-admin-modal-btn" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-emerald-300/20 text-emerald-100 text-xs font-semibold">Admin</button>
+        <button type="button" id="open-sos-modal-btn" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold flex items-center gap-1.5 transition-all shadow-sm">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-300"></i>
+          <span>SOS</span>
+        </button>
+        <button type="button" id="open-install-modal-btn" class="px-3.5 py-2 rounded-xl bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-300/30 text-emerald-100 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all">
+        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-300"></i>
+        <span class="hidden sm:inline">Add to Home</span>
+        <span class="sm:hidden">Install</span>
+      </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-28 md:pb-12">
+
+    <!-- ==================== TAB 1: HOME ==================== -->
+    <section id="panel-home" class="tab-panel active space-y-5">
+      <section id="broadcast-area" class="hidden glass-card rounded-2xl p-4 border border-amber-300/30" aria-live="polite">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-400/15 flex items-center justify-center shrink-0"><i data-lucide="megaphone" class="w-4 h-4 text-amber-300"></i></div>
+          <div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><span class="text-[10px] uppercase tracking-wider font-bold text-amber-300">Announcement from TripMate Admin</span><span id="broadcast-time" class="text-[10px] text-emerald-200/60"></span></div><h3 id="broadcast-title" class="font-bold text-white mt-1"></h3><p id="broadcast-message" class="text-sm text-emerald-100/85 mt-1 whitespace-pre-wrap"></p></div>
+        </div>
+      </section>
+      <!-- Glass Hero Banner -->
+      <div class="glass-card rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-16 w-48 h-48 rounded-full bg-teal-400/15 blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="space-y-2">
+            <span id="trip-status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-emerald-200 text-xs font-semibold">
+              <span class="live-dot"></span> Countdown to Departure
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Dandeli &amp; Coastal Karnataka</h2>
+            <p class="text-sm text-emerald-100/80 max-w-xl leading-relaxed">
+              Your personal travel guide, live route tracker, and pocket-money accountant for Dec 17 (9:30 PM) departure through Dec 20 night return.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" data-jump-tab="map" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-lg shadow-emerald-950/50 transition-all">
+                <i data-lucide="locate-fixed" class="w-4 h-4"></i> Where Am I Live?
+              </button>
+              <a href="https://www.google.com/maps/dir/?api=1&origin=Dandeli,Karnataka&destination=Udupi+Shri+Krishna+Matha,Karnataka&waypoints=Mirjan+Fort,Karnataka|Sharavati+Kandla+Mangrove+Boardwalk,Honnavar|Eco+Beach,Kasarkod,Honnavar|Murudeshwar+Temple,Karnataka|Maravanthe+Beach,Karnataka|Malpe+Beach,Udupi&travelmode=driving" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-emerald-200/25 text-emerald-100 font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all">
+                <i data-lucide="navigation" class="w-4 h-4 text-emerald-300"></i> Google Maps Route
+              </a>
+            </div>
+          </div>
+
+          <div class="bg-black/30 backdrop-blur-md border border-emerald-300/25 rounded-2xl px-5 py-4 text-center shrink-0 min-w-[180px] shadow-inner">
+            <div id="countdown-primary" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-300">--d --h</div>
+            <div id="countdown-sub" class="text-[11px] text-emerald-100/75 font-medium mt-1">until Dec 17, 9:30 PM IST</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Glass KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between text-emerald-200/75 text-xs font-medium mb-1.5">
+            <span>Package Paid</span>
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div class="text-xl sm:text-2xl font-extrabold text-white">₹4,000</div>
+          <p class="text-[11px] text-emerald-300 font-medium mt-1">Stay + all 9 meals covered</p>
+        </div>
+
+        <button type="button" data-jump-tab="accountant" class="text-left glass-card glass-card-hover rounded-2xl p-4">
+          <div class="flex items-center justify-between text-emerald-200/75 text-xs font-medium mb-1.5">
+            <span>Pocket Money Left</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-teal-300"></i>
+          </div>
+          <div id="home-balance-val" class="text-xl sm:text-2xl font-extrabold text-white">₹1,500</div>
+          <p id="home-balance-sub" class="text-[11px] text-emerald-200/70 mt-1">₹0 spent of ₹1,500</p>
+        </button>
+
+        <button type="button" data-jump-tab="prep" class="text-left glass-card glass-card-hover rounded-2xl p-4">
+          <div class="flex items-center justify-between text-emerald-200/75 text-xs font-medium mb-1.5">
+            <span>Packing Ready</span>
+            <i data-lucide="backpack" class="w-4 h-4 text-amber-300"></i>
+          </div>
+          <div id="home-pack-val" class="text-xl sm:text-2xl font-extrabold text-white">0%</div>
+          <p id="home-pack-sub" class="text-[11px] text-emerald-200/70 mt-1">0 of 16 packed</p>
+        </button>
+
+        <button type="button" data-jump-tab="prep" class="text-left glass-card glass-card-hover rounded-2xl p-4">
+          <div class="flex items-center justify-between text-emerald-200/75 text-xs font-medium mb-1.5">
+            <span>Auto Reminders</span>
+            <i data-lucide="bell-ring" class="w-4 h-4 text-emerald-300"></i>
+          </div>
+          <div class="text-xl sm:text-2xl font-extrabold text-white">5 Active</div>
+          <p class="text-[11px] text-emerald-300 font-medium mt-1">Dec 15, 17, 18, 19 &amp; 20</p>
+        </button>
+      </div>
+
+      <!-- 4-Stage Route + Quick Actions -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-white text-base">Your 4-Stage Trip Journey</h3>
+              <p class="text-xs text-emerald-200/70">Tap any stage to see timings, dress codes, Google Maps &amp; included meals</p>
+            </div>
+            <button type="button" data-jump-tab="guide" class="text-xs font-semibold text-emerald-300 hover:text-emerald-200 flex items-center gap-1">
+              Full Guide <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" data-open-day="dec17" class="text-left p-4 rounded-2xl bg-white/5 hover:bg-emerald-400/10 border border-emerald-300/15 hover:border-emerald-300/40 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Dec 17 · 9:30 PM</span>
+                <i data-lucide="bus" class="w-4 h-4 text-emerald-300/70"></i>
+              </div>
+              <div class="font-bold text-sm text-white mt-1">Departure Night</div>
+              <p class="text-xs text-emerald-100/70 mt-0.5">9:30 PM boarding · Overnight to Dandeli</p>
+            </button>
+
+            <button type="button" data-open-day="day1" class="text-left p-4 rounded-2xl bg-white/5 hover:bg-emerald-400/10 border border-emerald-300/15 hover:border-emerald-300/40 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Dec 18 · Day 1</span>
+                <i data-lucide="waves" class="w-4 h-4 text-teal-300"></i>
+              </div>
+              <div class="font-bold text-sm text-white mt-1">Dandeli Adventure &amp; Halt</div>
+              <p class="text-xs text-emerald-100/70 mt-0.5">Boating, kayaking, zorbing, pool, rain dance, campfire</p>
+            </button>
+
+            <button type="button" data-open-day="day2" class="text-left p-4 rounded-2xl bg-white/5 hover:bg-emerald-400/10 border border-emerald-300/15 hover:border-emerald-300/40 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Dec 19 · Day 2</span>
+                <i data-lucide="palmtree" class="w-4 h-4 text-emerald-300"></i>
+              </div>
+              <div class="font-bold text-sm text-white mt-1">Mirjan, Honnavar &amp; Murudeshwara</div>
+              <p class="text-xs text-emerald-100/70 mt-0.5">Fort, Sharavathi backwaters, Mangroves, Eco Beach</p>
+            </button>
+
+            <button type="button" data-open-day="day3" class="text-left p-4 rounded-2xl bg-white/5 hover:bg-emerald-400/10 border border-emerald-300/15 hover:border-emerald-300/40 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Dec 20–21 · Day 3</span>
+                <i data-lucide="landmark" class="w-4 h-4 text-amber-300"></i>
+              </div>
+              <div class="font-bold text-sm text-white mt-1">Temples, Beaches &amp; Return</div>
+              <p class="text-xs text-emerald-100/70 mt-0.5">Murudeshwara, Maravanthe, Malpe, Udupi &amp; night bus</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="glass-card rounded-3xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <h3 class="font-bold text-white text-base">Quick Actions</h3>
+            <button type="button" data-jump-tab="accountant" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-md">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i> Log Personal Expense
+            </button>
+            <button type="button" data-jump-tab="map" class="w-full py-2.5 px-4 rounded-xl bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-300/30 text-emerald-100 text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="locate-fixed" class="w-4 h-4 text-emerald-300"></i> Open Live Map Tracker
+            </button>
+            <button type="button" data-open-day="day3" class="w-full py-2.5 px-4 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/30 text-amber-100 text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="shirt" class="w-4 h-4 text-amber-300"></i> Check Temple Dress Codes
+            </button>
+            <button type="button" id="home-preview-alert-btn" class="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-emerald-100 text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="bell" class="w-4 h-4 text-emerald-300"></i> Test Morning Briefing Alert
+            </button>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-300/25 text-xs text-emerald-100/90 leading-relaxed">
+            <span class="font-bold text-emerald-300">Meals covered:</span> All 9 meals (Breakfast, Lunch &amp; Dinner across Days 1–3) are included in your ₹4,000 fee. Track only personal extras!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE MAP & ROUTE TRACKER ==================== -->
+    <section id="panel-map" class="tab-panel space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2">
+            <span class="live-dot"></span> Live Location &amp; Route Tracker
+          </h2>
+          <p class="text-xs sm:text-sm text-emerald-200/75">Tap Locate Me to see your exact live position between Start (Dandeli) and Finish (Udupi)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="locate-me-btn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 shadow-lg shadow-emerald-950/60 transition-all">
+            <i data-lucide="locate-fixed" class="w-4 h-4"></i> Locate Me Live
+          </button>
+          <button type="button" id="fit-route-btn" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-emerald-300/25 text-emerald-100 text-xs font-semibold inline-flex items-center gap-1.5 transition-all">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Fit Full Route
+          </button>
+        </div>
+      </div>
+
+      <!-- Start -> Present Live Location -> End Progress Tracker Card -->
+      <div class="glass-card rounded-3xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="route" class="w-4 h-4"></i> Journey Progress · Start to Finish
+          </div>
+          <span id="live-gps-badge" class="px-2.5 py-1 rounded-full bg-white/10 border border-emerald-300/20 text-[11px] font-semibold text-emerald-200">
+            Tap "Locate Me Live" to activate GPS
+          </span>
+        </div>
+
+        <!-- 3-Node Visual Journey Bar: START -> YOU ARE HERE -> END -->
+        <div class="relative pt-2 pb-1">
+          <div class="hidden sm:block absolute top-7 left-10 right-10 h-1 rounded-full bg-emerald-950/90 border border-emerald-400/20 overflow-hidden">
+            <div id="route-progress-fill" class="h-full bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 transition-all duration-500" style="width: 12%"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 relative z-10">
+            <!-- START NODE -->
+            <div class="p-3.5 rounded-2xl bg-black/30 border border-emerald-400/25 flex sm:flex-col items-center sm:items-start gap-3 sm:gap-1.5">
+              <div class="w-8 h-8 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/30">
+                <i data-lucide="flag" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Start Point · Day 1</div>
+                <div class="font-bold text-sm text-white truncate">Dandeli Kali River</div>
+                <div class="text-[11px] text-emerald-200/70">15.27°N, 74.62°E</div>
+              </div>
+            </div>
+
+            <!-- MIDDLE / PRESENT NODE -->
+            <div class="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-teal-500/20 border border-emerald-300/50 flex sm:flex-col items-center sm:items-center text-left sm:text-center gap-3 sm:gap-1.5 shadow-lg shadow-emerald-950/50">
+              <div class="w-8 h-8 rounded-full bg-white text-emerald-900 font-extrabold text-xs flex items-center justify-center shrink-0 ring-4 ring-emerald-400/30">
+                <i data-lucide="navigation" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-200">Present Position (Live)</div>
+                <div id="live-current-place" class="font-extrabold text-sm text-white truncate">Waiting for GPS tap...</div>
+                <div id="live-current-detail" class="text-[11px] text-emerald-100/80">Tap Locate Me or preview any stop below</div>
+              </div>
+            </div>
+
+            <!-- END NODE -->
+            <div class="p-3.5 rounded-2xl bg-black/30 border border-amber-300/25 flex sm:flex-col items-center sm:items-end text-left sm:text-right gap-3 sm:gap-1.5">
+              <div class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0 shadow-md shadow-amber-500/25">
+                <i data-lucide="map-pin" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">End Point · Day 3</div>
+                <div class="font-bold text-sm text-white truncate">Udupi Sri Krishna Matha</div>
+                <div id="live-dist-end" class="text-[11px] text-emerald-200/70">Final stop before return</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Map Container -->
+        <div class="relative">
+          <div id="trip-map" class="w-full h-[330px] sm:h-[400px] rounded-2xl overflow-hidden border border-emerald-300/25 z-0"></div>
+        </div>
+
+        <!-- Google Maps Turn-by-Turn Action Bar + Stop Preview Chips -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <a id="live-nav-next-btn" href="https://www.google.com/maps/dir/?api=1&origin=Dandeli,Karnataka&destination=Udupi+Shri+Krishna+Matha,Karnataka&waypoints=Mirjan+Fort,Karnataka|Sharavati+Kandla+Mangrove+Boardwalk,Honnavar|Eco+Beach,Kasarkod,Honnavar|Murudeshwar+Temple,Karnataka|Maravanthe+Beach,Karnataka|Malpe+Beach,Udupi&travelmode=driving" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-all">
+              <i data-lucide="navigation-2" class="w-3.5 h-3.5"></i> Navigate in Google Maps
+            </a>
+            <a href="https://www.google.com/maps/dir/?api=1&origin=Dandeli,Karnataka&destination=Murudeshwar+Temple,Karnataka&waypoints=Mirjan+Fort,Karnataka|Sharavati+Kandla+Mangrove+Boardwalk,Honnavar|Eco+Beach,Kasarkod,Honnavar&travelmode=driving" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-emerald-300/20 text-emerald-100 text-xs font-semibold transition-all">
+              Day 2 Drive
+            </a>
+            <a href="https://www.google.com/maps/dir/?api=1&origin=Murudeshwar+Temple,Karnataka&destination=Udupi+Shri+Krishna+Matha,Karnataka&waypoints=Maravanthe+Beach,Karnataka|Malpe+Beach,Udupi&travelmode=driving" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-emerald-300/20 text-emerald-100 text-xs font-semibold transition-all">
+              Day 3 Drive
+            </a>
+          </div>
+          <div class="text-[11px] text-emerald-200/70">
+            8 verified trip stops · Tap any pin for Google Maps
+          </div>
+        </div>
+      </div>
+
+      <!-- Stop-by-Stop Interactive Checkpoints (Tap to Fly-To & Preview) -->
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-white text-sm">All 8 Trip Checkpoints (Tap to Focus or Simulate Live Here)</h3>
+        </div>
+        <div id="map-checkpoints-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: GUIDE & MENU ==================== -->
+    <section id="panel-guide" class="tab-panel space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Trip Guide &amp; Included Menu</h2>
+          <p class="text-xs sm:text-sm text-emerald-200/75">Verified timings, temple dress codes, Google Maps links &amp; daily package meals</p>
+        </div>
+        <button type="button" data-jump-tab="map" class="px-3.5 py-2 rounded-xl bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-300/30 text-emerald-100 text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto">
+          <i data-lucide="navigation" class="w-3.5 h-3.5 text-emerald-300"></i> View on Live Map
+        </button>
+      </div>
+
+      <!-- Day Switcher Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="guide-day-pills">
+        <button type="button" data-guide-day="dec17" class="guide-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border">
+          Dec 17 · Departure
+        </button>
+        <button type="button" data-guide-day="day1" class="guide-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border">
+          Dec 18 · Day 1 (Dandeli)
+        </button>
+        <button type="button" data-guide-day="day2" class="guide-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border">
+          Dec 19 · Day 2 (Coast)
+        </button>
+        <button type="button" data-guide-day="day3" class="guide-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border">
+          Dec 20–21 · Day 3 (Udupi)
+        </button>
+      </div>
+
+      <!-- Dynamic Guide Content -->
+      <div id="guide-content" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: ACCOUNTANT ==================== -->
+    <section id="panel-accountant" class="tab-panel space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Personal Trip Accountant</h2>
+          <p class="text-xs sm:text-sm text-emerald-200/75">Track personal spending separately from your paid ₹4,000 package</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="copy-summary-btn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-emerald-300/20 text-xs font-semibold text-emerald-100 flex items-center gap-1.5 transition-all">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Report
+          </button>
+          <button type="button" id="open-reset-modal-btn" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-xs font-semibold text-rose-200 flex items-center gap-1.5 transition-all">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Package + Budget Overview -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass-card rounded-3xl p-5 flex flex-col justify-between bg-gradient-to-br from-emerald-500/20 to-teal-900/40">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Pre-Paid Package
+            </span>
+            <div class="text-3xl font-extrabold text-white mt-2">₹4,000</div>
+            <p class="text-xs text-emerald-100/80 mt-1 leading-relaxed">College trip fee paid · Covers transport, stay, scheduled activities &amp; all 9 meals.</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-emerald-300/20 flex items-center justify-between text-xs">
+            <span class="text-emerald-200/80">Total Trip Outlay</span>
+            <span id="acc-grand-total" class="font-extrabold text-emerald-300 text-sm">₹4,000</span>
+          </div>
+        </div>
+
+        <div class="md:col-span-2 glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-white text-sm">Personal Pocket-Money Budget</h3>
+              <p class="text-xs text-emerald-200/70">For snacks, souvenirs, temple lift/walk tickets &amp; extras</p>
+            </div>
+            <form id="budget-form" class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-emerald-300">₹</span>
+              <input id="budget-input" type="number" min="100" step="50" value="1500" class="w-24 px-2.5 py-1.5 rounded-xl glass-input text-sm font-bold" aria-label="Personal pocket money budget" />
+              <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold transition-colors">Set</button>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-2xl bg-black/25 border border-emerald-300/15">
+              <div class="text-[11px] text-emerald-200/70 font-medium">Budget</div>
+              <div id="acc-budget-val" class="text-base sm:text-lg font-extrabold text-white mt-0.5">₹1,500</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-300/25">
+              <div class="text-[11px] text-amber-200 font-medium">Spent</div>
+              <div id="acc-spent-val" class="text-base sm:text-lg font-extrabold text-amber-300 mt-0.5">₹0</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-300/25">
+              <div class="text-[11px] text-emerald-200 font-medium">Remaining</div>
+              <div id="acc-remaining-val" class="text-base sm:text-lg font-extrabold text-emerald-300 mt-0.5">₹1,500</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span id="acc-progress-label" class="font-medium text-emerald-100/90">0% of pocket money used</span>
+              <span id="acc-payment-split" class="text-emerald-200/70">UPI: ₹0 · Cash: ₹0</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-black/35 overflow-hidden border border-emerald-300/15">
+              <div id="acc-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add Expense Form + Category Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div class="lg:col-span-3 glass-card rounded-3xl p-5 space-y-4">
+          <h3 class="font-bold text-white text-sm flex items-center gap-1.5">
+            <i data-lucide="receipt" class="w-4 h-4 text-emerald-300"></i> Log Personal Expense
+          </h3>
+
+          <div class="space-y-1.5">
+            <span class="text-[11px] font-bold text-emerald-300/80 uppercase tracking-wider">Quick-Tap Trip Spends</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-quick-add="Raja Gopura Lift|20|Entry / Temple|Day 3|Cash" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-emerald-400/20 border border-emerald-300/20 text-emerald-100 text-xs font-semibold transition-all">+ ₹20 Gopura Lift</button>
+              <button type="button" data-quick-add="Malpe Sea Walk Ticket|20|Entry / Temple|Day 3|Cash" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-emerald-400/20 border border-emerald-300/20 text-emerald-100 text-xs font-semibold transition-all">+ ₹20 Malpe Sea Walk</button>
+              <button type="button" data-quick-add="Snacks / Tender Coconut|50|Snacks &amp; Drinks|Day 2|UPI" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-emerald-400/20 border border-emerald-300/20 text-emerald-100 text-xs font-semibold transition-all">+ ₹50 Snacks</button>
+              <button type="button" data-quick-add="Souvenir / Shopping|100|Souvenirs|Day 3|UPI" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-emerald-400/20 border border-emerald-300/20 text-emerald-100 text-xs font-semibold transition-all">+ ₹100 Souvenir</button>
+            </div>
+          </div>
+
+          <form id="expense-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="exp-title" class="block text-xs font-semibold text-emerald-200/85 mb-1">What did you spend on?</label>
+              <input id="exp-title" type="text" required placeholder="e.g., Cold coffee, Zipline add-on" class="w-full px-3 py-2 rounded-xl glass-input text-sm" />
+            </div>
+            <div>
+              <label for="exp-amount" class="block text-xs font-semibold text-emerald-200/85 mb-1">Amount (₹)</label>
+              <input id="exp-amount" type="number" min="1" step="1" required placeholder="e.g., 150" class="w-full px-3 py-2 rounded-xl glass-input text-sm" />
+            </div>
+            <div>
+              <label for="exp-category" class="block text-xs font-semibold text-emerald-200/85 mb-1">Category</label>
+              <select id="exp-category" class="w-full px-3 py-2 rounded-xl glass-input text-sm">
+                <option value="Snacks & Drinks">Snacks &amp; Drinks</option>
+                <option value="Extra Activities">Extra Activities</option>
+                <option value="Entry / Temple">Entry / Temple</option>
+                <option value="Souvenirs">Souvenirs</option>
+                <option value="Emergency / Misc">Emergency / Misc</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="exp-day" class="block text-xs font-semibold text-emerald-200/85 mb-1">Trip Day</label>
+                <select id="exp-day" class="w-full px-2.5 py-2 rounded-xl glass-input text-sm">
+                  <option value="Pre-trip">Pre-trip</option>
+                  <option value="Dec 17">Dec 17</option>
+                  <option value="Day 1" selected>Day 1</option>
+                  <option value="Day 2">Day 2</option>
+                  <option value="Day 3">Day 3</option>
+                </select>
+              </div>
+              <div>
+                <label for="exp-payment" class="block text-xs font-semibold text-emerald-200/85 mb-1">Paid Via</label>
+                <select id="exp-payment" class="w-full px-2.5 py-2 rounded-xl glass-input text-sm">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                </select>
+              </div>
+            </div>
+            <div class="sm:col-span-2 pt-1">
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 transition-all shadow-md">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Expense
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Category Breakdown Chart -->
+        <div class="lg:col-span-2 glass-card rounded-3xl p-5 flex flex-col">
+          <h3 class="font-bold text-white text-sm mb-2">Spending by Category</h3>
+          <div id="chart-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-8 text-emerald-200/60">
+            <i data-lucide="pie-chart" class="w-10 h-10 mb-2 opacity-50 text-emerald-300"></i>
+            <p class="text-xs font-semibold text-emerald-100">No personal expenses logged yet.</p>
+            <p class="text-[11px] text-emerald-200/65 mt-0.5">Add an expense or tap a quick preset to view your chart.</p>
+          </div>
+          <div id="chart-wrapper" class="relative h-56 hidden">
+            <canvas id="expense-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expense Ledger -->
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-white text-sm">Expense History</h3>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="expense-filter-pills">
+            <button type="button" data-filter-day="all" class="exp-filter px-3 py-1 rounded-xl text-xs font-semibold transition-all">All</button>
+            <button type="button" data-filter-day="Pre-trip" class="exp-filter px-3 py-1 rounded-xl text-xs font-semibold transition-all">Pre-trip</button>
+            <button type="button" data-filter-day="Dec 17" class="exp-filter px-3 py-1 rounded-xl text-xs font-semibold transition-all">Dec 17</button>
+            <button type="button" data-filter-day="Day 1" class="exp-filter px-3 py-1 rounded-xl text-xs font-semibold transition-all">Day 1</button>
+            <button type="button" data-filter-day="Day 2" class="exp-filter px-3 py-1 rounded-xl text-xs font-semibold transition-all">Day 2</button>
+            <button type="button" data-filter-day="Day 3" class="exp-filter px-3 py-1 rounded-xl text-xs font-semibold transition-all">Day 3</button>
+          </div>
+        </div>
+        <div id="expense-list" class="divide-y divide-emerald-300/10"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: PACK & ALERTS ==================== -->
+    <section id="panel-prep" class="tab-panel space-y-5">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-white">Packing Checklist &amp; Auto Alerts</h2>
+        <p class="text-xs sm:text-sm text-emerald-200/75">Tailored for Dandeli winter nights, water sports, beaches &amp; coastal temples</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 glass-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-white text-sm">Smart Packing List</h3>
+              <p id="pack-progress-text" class="text-xs text-emerald-200/70">0 of 16 items packed</p>
+            </div>
+            <span id="pack-percent-pill" class="px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-bold">0%</span>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full bg-black/35 overflow-hidden border border-emerald-300/15">
+            <div id="pack-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <form id="add-pack-form" class="flex gap-2">
+            <input id="new-pack-input" type="text" required placeholder="Add custom item (e.g., Sunglasses, Camera)" class="flex-1 px-3 py-2 rounded-xl glass-input text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold shrink-0 transition-colors">Add</button>
+          </form>
+
+          <div id="packing-groups" class="space-y-4"></div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-400/15 border border-emerald-300/25 text-emerald-300 flex items-center justify-center">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-sm">Automated Trip Alerts</h3>
+                <p class="text-[11px] text-emerald-200/70">Trip briefings &amp; browser alerts for everyone</p>
+              </div>
+            </div>
+            <ul class="space-y-2 text-xs">
+              <li class="p-3 rounded-2xl bg-black/25 border border-emerald-300/15">
+                <div class="font-bold text-emerald-300">Dec 15 · 7:00 PM</div>
+                <div class="text-emerald-100/80 mt-0.5">Pre-trip packing &amp; dress code check</div>
+              </li>
+              <li class="p-3 rounded-2xl bg-black/25 border border-emerald-300/15">
+                <div class="font-bold text-emerald-300">Dec 17 · 2:00 PM</div>
+                <div class="text-emerald-100/80 mt-0.5">Departure evening bus essentials</div>
+              </li>
+              <li class="p-3 rounded-2xl bg-black/25 border border-emerald-300/15">
+                <div class="font-bold text-emerald-300">Dec 18 · 7:00 AM</div>
+                <div class="text-emerald-100/80 mt-0.5">Day 1 Dandeli guide, menu &amp; spend check</div>
+              </li>
+              <li class="p-3 rounded-2xl bg-black/25 border border-emerald-300/15">
+                <div class="font-bold text-emerald-300">Dec 19 · 7:00 AM</div>
+                <div class="text-emerald-100/80 mt-0.5">Day 2 Honnavar &amp; Murudeshwara briefing</div>
+              </li>
+              <li class="p-3 rounded-2xl bg-black/25 border border-emerald-300/15">
+                <div class="font-bold text-emerald-300">Dec 20 · 7:00 AM</div>
+                <div class="text-emerald-100/80 mt-0.5">Day 3 Temples, beaches &amp; final expense tally</div>
+              </li>
+            </ul>
+            <button type="button" id="enable-browser-notif-btn" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/30 border border-emerald-300/35 text-emerald-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="bell-plus" class="w-4 h-4 text-emerald-300"></i> Enable Device Notifications
+            </button>
+            <p class="text-[10px] text-emerald-200/65 leading-relaxed">Works on GitHub Pages HTTPS: each student can enable alerts &amp; track their own expenses privately on their phone.</p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-5 space-y-2.5 bg-gradient-to-br from-emerald-500/15 to-teal-900/30">
+            <h3 class="font-bold text-white text-sm flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-4 h-4 text-emerald-300"></i> Pin to Your Home Screen
+            </h3>
+            <p class="text-xs text-emerald-100/80 leading-relaxed">
+              Launch TripMate in one tap like a native app icon:
+            </p>
+            <ol class="text-xs text-emerald-100/85 space-y-1.5 list-decimal list-inside">
+              <li><span class="font-bold text-emerald-200">Android (Chrome):</span> Open this page in Chrome → tap <span class="font-bold">⋮ Menu</span> → <span class="font-bold">Add to Home screen</span>.</li>
+              <li><span class="font-bold text-emerald-200">iPhone (Safari):</span> Tap <span class="font-bold">Share</span> → <span class="font-bold">Add to Home Screen</span>.</li>
+              <li><span class="font-bold text-emerald-200">Gemini Alerts:</span> Keep Gemini notifications enabled so all 5 trip briefings ping your phone automatically.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Frosted Glass Dock Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 glass-dock px-2 pt-2 safe-bottom" aria-label="Mobile Navigation">
+    <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
+      <button type="button" data-tab-btn="home" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 mb-0.5"></i>
+        <span>Home</span>
+      </button>
+      <button type="button" data-tab-btn="map" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+        <i data-lucide="navigation" class="w-4 h-4 mb-0.5"></i>
+        <span>Live Map</span>
+      </button>
+      <button type="button" data-tab-btn="guide" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+        <i data-lucide="map" class="w-4 h-4 mb-0.5"></i>
+        <span>Guide</span>
+      </button>
+      <button type="button" data-tab-btn="accountant" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+        <i data-lucide="wallet" class="w-4 h-4 mb-0.5"></i>
+        <span>Budget</span>
+      </button>
+      <button type="button" data-tab-btn="prep" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-all">
+        <i data-lucide="bell-ring" class="w-4 h-4 mb-0.5"></i>
+        <span>Pack</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Install / Home Screen Modal -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-5 space-y-4 bg-[#042821]/95">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-white text-base flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-5 h-5 text-emerald-300"></i> Access From Home Screen
+        </h3>
+        <button type="button" id="close-install-modal-btn" class="p-1.5 rounded-lg text-emerald-200/70 hover:text-white hover:bg-white/10" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-emerald-100/85">
+        <div class="p-3.5 rounded-2xl bg-black/30 border border-emerald-300/20">
+          <div class="font-bold text-emerald-300 mb-1">1. Pin This App Icon</div>
+          <p class="text-xs leading-relaxed">Open this TripMate page in <span class="font-bold text-white">Chrome (Android)</span> → tap <span class="font-bold text-white">⋮ → Add to Home screen</span>, or in <span class="font-bold text-white">Safari (iOS)</span> → tap <span class="font-bold text-white">Share → Add to Home Screen</span>.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-300/25">
+          <div class="font-bold text-emerald-200 mb-1">2. Automatic Trip Notifications</div>
+          <p class="text-xs leading-relaxed">Browser notifications can show an alert while this page is open. Scheduled push notifications require a separate push service and are not enabled by this demo.</p>
+        </div>
+      </div>
+      <button type="button" id="done-install-modal-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-sm font-extrabold transition-all">Got it</button>
+    </div>
+  </div>
+
+  <!-- Reset Expenses Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-5 space-y-4 bg-[#042821]/95">
+      <div class="flex items-center gap-2.5 text-rose-400">
+        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+        <h3 class="font-bold text-white text-base">Clear Personal Expenses?</h3>
+      </div>
+      <p class="text-xs sm:text-sm text-emerald-100/80">This removes all logged personal expenses from this device. Your ₹4,000 paid package and pocket-money budget stay intact.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="cancel-reset-btn" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-emerald-100 text-xs font-semibold">Cancel</button>
+        <button type="button" id="confirm-reset-btn" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS & Emergency Contacts Modal -->
+  <div id="sos-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-md w-full p-5 space-y-4 bg-[#04241e]/95 border-rose-400/35 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-white text-base flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-rose-400"></i> SOS &amp; Emergency Contacts
+        </h3>
+        <button type="button" id="close-sos-modal-btn" class="p-1.5 rounded-lg text-emerald-200/70 hover:text-white hover:bg-white/10" aria-label="Close SOS modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- One-Tap Emergency Helplines (India / Karnataka) -->
+      <div class="space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-rose-300">India &amp; Karnataka Helplines (Tap to Call)</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <a href="tel:112" class="p-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/35 flex items-center justify-between transition-colors">
+            <div><div class="font-extrabold text-white">112</div><div class="text-[10px] text-rose-200">All-in-One SOS</div></div>
+            <i data-lucide="phone-call" class="w-4 h-4 text-rose-300"></i>
+          </a>
+          <a href="tel:108" class="p-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 flex items-center justify-between transition-colors">
+            <div><div class="font-extrabold text-white">108</div><div class="text-[10px] text-rose-200">Ambulance</div></div>
+            <i data-lucide="phone-call" class="w-4 h-4 text-rose-300"></i>
+          </a>
+          <a href="tel:100" class="p-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-emerald-300/20 flex items-center justify-between transition-colors">
+            <div><div class="font-extrabold text-white">100</div><div class="text-[10px] text-emerald-200/80">Police</div></div>
+            <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-300"></i>
+          </a>
+          <a href="tel:181" class="p-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-emerald-300/20 flex items-center justify-between transition-colors">
+            <div><div class="font-extrabold text-white">181</div><div class="text-[10px] text-emerald-200/80">Women Helpline</div></div>
+            <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-300"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Live GPS SOS Share -->
+      <div class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-300/25 space-y-2">
+        <div class="text-xs font-bold text-emerald-200 flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-300"></i> Share My Current SOS Location
+        </div>
+        <button type="button" id="sos-share-gps-btn" class="w-full py-2 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i> Copy / Share My Current GPS Pin
+        </button>
+      </div>
+
+      <!-- Custom Trip Contacts (Faculty, Bus Driver, Friends) -->
+      <div class="space-y-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">My Trip Contacts (Coordinator, Driver, Parent)</div>
+        <form id="sos-contact-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="sos-name" type="text" required placeholder="Name / Role" class="px-2.5 py-1.5 rounded-xl glass-input text-xs" />
+          <input id="sos-phone" type="tel" required placeholder="Phone number" class="px-2.5 py-1.5 rounded-xl glass-input text-xs" />
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold transition-colors">Save</button>
+        </form>
+        <div id="sos-contacts-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin sign-in and broadcast console -->
+  <div id="admin-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-lg w-full p-5 space-y-4 bg-[#042821]/98 my-auto">
+      <div class="flex items-center justify-between gap-3"><div><div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Restricted access</div><h3 class="font-extrabold text-white text-lg">TripMate Admin</h3></div><button type="button" id="close-admin-modal-btn" class="p-2 rounded-lg text-emerald-200/70 hover:text-white" aria-label="Close admin"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <p id="admin-connection-status" class="text-xs text-amber-200 bg-amber-400/10 border border-amber-300/20 rounded-xl p-3">Firebase is not configured yet. Follow SETUP.md to connect the shared announcement system.</p>
+      <form id="admin-login-form" class="space-y-2">
+        <label class="block text-xs text-emerald-100/80">Admin email<input id="admin-email" type="email" autocomplete="username" required placeholder="admin@example.com" class="glass-input w-full mt-1 px-3 py-2.5 rounded-xl text-sm" /></label>
+        <label class="block text-xs text-emerald-100/80">Password<input id="admin-password" type="password" autocomplete="current-password" required placeholder="Your admin password" class="glass-input w-full mt-1 px-3 py-2.5 rounded-xl text-sm" /></label>
+        <button id="admin-login-btn" class="w-full py-2.5 rounded-xl bg-emerald-400 text-slate-950 text-sm font-extrabold" type="submit">Sign in securely</button>
+      </form>
+      <div id="admin-compose" class="hidden space-y-3 border-t border-emerald-300/15 pt-4">
+        <div class="flex items-center justify-between"><span id="admin-signed-in-as" class="text-xs text-emerald-200"></span><button type="button" id="admin-logout-btn" class="text-xs text-rose-300 underline">Sign out</button></div>
+        <form id="broadcast-form" class="space-y-2">
+          <label class="block text-xs text-emerald-100/80">Announcement title<input id="broadcast-title-input" maxlength="90" required placeholder="Important trip update" class="glass-input w-full mt-1 px-3 py-2.5 rounded-xl text-sm" /></label>
+          <label class="block text-xs text-emerald-100/80">Message for all users<textarea id="broadcast-message-input" maxlength="1200" rows="4" required placeholder="Write your message here..." class="glass-input w-full mt-1 px-3 py-2.5 rounded-xl text-sm"></textarea></label>
+          <button id="broadcast-send-btn" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 font-extrabold text-sm">Publish to every user</button>
+        </form>
+        <p class="text-[10px] text-emerald-200/60">Publishing makes this announcement visible to every visitor who opens the shared TripMate link. Do not send private or sensitive information here.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Frosted Toast Notification -->
+  <div id="toast" class="fixed top-16 right-4 left-4 sm:left-auto sm:w-80 z-50 pointer-events-none opacity-0 translate-y-[-8px] transition-all duration-200">
+    <div class="glass-card bg-[#03261f]/95 text-white px-4 py-3 rounded-2xl shadow-xl flex items-start gap-2.5 text-xs sm:text-sm border-emerald-400/35">
+      <i data-lucide="sparkles" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
+      <span id="toast-msg">Saved!</span>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tripmate_dandeli_2026_v1';
+    const PACKAGE_FEE = 4000;
+
+    const ROUTE_PINS = [
+      { id: 0, day: 'Day 1', shortName: 'Dandeli', name: '1. Dandeli Kali River', lat: 15.2667, lng: 74.6167, color: '#34d399', url: 'https://www.google.com/maps/search/?api=1&query=Dandeli+Karnataka' },
+      { id: 1, day: 'Day 2', shortName: 'Mirjan Fort', name: '2. Mirjan Fort', lat: 14.4888, lng: 74.4175, color: '#2dd4bf', url: 'https://www.google.com/maps/search/?api=1&query=Mirjan+Fort+Karnataka&query_place_id=ChIJyyxnh-UnvDsRyONlhTgFy6I' },
+      { id: 2, day: 'Day 2', shortName: 'Mangroves', name: '3. Honnavar Mangroves', lat: 14.2630, lng: 74.4380, color: '#2dd4bf', url: 'https://www.google.com/maps/search/?api=1&query=Sharavati+Kandla+Mangrove+Boardwalk+Honnavar&query_place_id=ChIJ0WiW21Q7vDsRuXpuKmmI6gI' },
+      { id: 3, day: 'Day 2', shortName: 'Eco Beach', name: '4. Kasarkod Eco Beach', lat: 14.2607, lng: 74.4329, color: '#2dd4bf', url: 'https://www.google.com/maps/search/?api=1&query=Eco+Beach+Kasarkod+Honnavar&query_place_id=ChIJU0TaSkI6vDsRFdgfmdZu23I' },
+      { id: 4, day: 'Day 2–3', shortName: 'Murudeshwara', name: '5. Murudeshwara Temple', lat: 14.0943, lng: 74.4845, color: '#fbbf24', url: 'https://www.google.com/maps/search/?api=1&query=Murudeshwar+Temple+Karnataka&query_place_id=ChIJre3gktFGvDsR4e9TZr0WxYc' },
+      { id: 5, day: 'Day 3', shortName: 'Maravanthe', name: '6. Maravanthe Beach', lat: 13.7258, lng: 74.6488, color: '#fbbf24', url: 'https://www.google.com/maps/search/?api=1&query=Maravanthe+Beach+Karnataka&query_place_id=ChIJ-7_Jmn-MvDsRUuqyVatAr6Q' },
+      { id: 6, day: 'Day 3', shortName: 'Malpe Beach', name: '7. Malpe Beach', lat: 13.3795, lng: 74.6730, color: '#fbbf24', url: 'https://www.google.com/maps/search/?api=1&query=Malpe+Beach+Udupi&query_place_id=ChIJvbn4Pxq8vDsRwrmrwUG9XXw' },
+      { id: 7, day: 'Day 3', shortName: 'Udupi Temple', name: '8. Udupi Sri Krishna Matha', lat: 13.3411, lng: 74.7520, color: '#f59e0b', url: 'https://www.google.com/maps/search/?api=1&query=Udupi+Shri+Krishna+Matha&query_place_id=ChIJ8WhL-6G7vDsRLmGC0YfatfY' }
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      { id: 'c1', group: 'Dandeli Water & Winter', label: 'Warm jacket / hoodie (Dec nights drop to ~14°C)', checked: false },
+      { id: 'c2', group: 'Dandeli Water & Winter', label: 'Quick-dry T-shirt & shorts for boating, kayaking & zorbing', checked: false },
+      { id: 'c3', group: 'Dandeli Water & Winter', label: 'Strapped sandals / water-friendly footwear', checked: false },
+      { id: 'c4', group: 'Dandeli Water & Winter', label: 'Waterproof phone pouch & ziplock bag for wet clothes', checked: false },
+      { id: 'c5', group: 'Dandeli Water & Winter', label: 'Swimwear & extra towel (pool + rain dance)', checked: false },
+      { id: 'c6', group: 'Beach & Coastal', label: 'Sunscreen, sunglasses & cap (backwaters + 4 beaches)', checked: false },
+      { id: 'c7', group: 'Beach & Coastal', label: 'Comfortable walking shoes (Mirjan Fort & Mangrove Boardwalk)', checked: false },
+      { id: 'c8', group: 'Beach & Coastal', label: 'Reusable water bottle & small trash pouch (Blue Flag Eco Beach)', checked: false },
+      { id: 'c9', group: 'Temple Dress Code', label: 'Traditional / formal modest wear for Murudeshwara & Udupi', checked: false },
+      { id: 'c10', group: 'Temple Dress Code', label: 'Men: Dhoti (panche) or formal trousers · Women: Saree/Chudidar + dupatta', checked: false },
+      { id: 'c11', group: 'Bus & Tech Essentials', label: 'College ID card & Aadhaar / Govt ID', checked: false },
+      { id: 'c12', group: 'Bus & Tech Essentials', label: 'Power bank (fully charged) + charging cable', checked: false },
+      { id: 'c13', group: 'Bus & Tech Essentials', label: 'Earphones, neck pillow / light shawl for overnight bus', checked: false },
+      { id: 'c14', group: 'Bus & Tech Essentials', label: 'Small cash (₹10–₹50 notes for lifts, footwear counters, tickets)', checked: false },
+      { id: 'c15', group: 'Bus & Tech Essentials', label: 'Personal meds + motion sickness tablets (ghat roads)', checked: false },
+      { id: 'c16', group: 'Bus & Tech Essentials', label: 'Moisturizer, lip balm & basic toiletries', checked: false }
+    ];
+
+    const GUIDE_DATA = {
+      dec17: {
+        title: 'Departure Evening',
+        date: 'Thursday, Dec 17, 2026',
+        halt: 'Overnight Bus to Dandeli',
+        badgeColor: 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30',
+        weatherNote: 'Pack your Day 1 quick-dry water clothes & towel near the top of your bag so you can change fast after reaching Dandeli.',
+        stops: [
+          {
+            name: 'College Boarding & Overnight Journey',
+            meta: '9:30 PM Departure · Overnight Travel',
+            desc: 'Board with your college group, keep your power bank and light layer handy for the AC/night breeze, and get good rest before a full adventure day in Dandeli.',
+            tips: [
+              'Keep college ID, water bottle, and earphones in a small daypack.',
+              'If ghat roads bother you, take motion-sickness tablets before boarding.'
+            ],
+            mapsUrl: null,
+            source: null
+          }
+        ],
+        menu: null
+      },
+      day1: {
+        title: 'Day 1 — Dandeli Adventure & Resort',
+        date: 'Friday, Dec 18, 2026',
+        halt: 'Night Halt: Dandeli Resort',
+        badgeColor: 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30',
+        weatherNote: 'Dandeli in December ranges from 14°C to 33°C — pleasant in the sun, genuinely chilly by campfire time. Keep a warm jacket ready!',
+        stops: [
+          {
+            name: 'Kali River Activities: Boating, Kayaking & Zorbing',
+            meta: 'Peak Season (Oct–Mar) · Life Jackets Provided',
+            desc: 'Enjoy calm river boating, solo/partner kayaking, and water zorbing on the Kali River. Non-swimmers can safely participate with provided life jackets and guides.',
+            tips: [
+              'Wear quick-dry clothes and strapped sandals; remove jewellery before entering water.',
+              'Put your phone in a waterproof pouch and keep life jackets fastened.',
+              'Optional add-ons like white-water rafting or zipline are usually charged extra if you choose them.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dandeli+Karnataka',
+            source: { label: 'Dandeli Water Activities Guide', url: 'https://dandelistays.in/blog/dandeli-water-activities.html' }
+          },
+          {
+            name: 'Resort Swimming Pool, Rain Dance, Campfire & Indoor Games',
+            meta: 'Afternoon & Evening · Dandeli Halt',
+            desc: 'Unwind at the resort swimming pool and rain dance session, then warm up around the evening campfire with indoor group activities.',
+            tips: [
+              'Change into dry, warm clothes immediately after rain dance — forest nights drop near 14°C.',
+              'Charge your phone and power bank fully tonight before the Day 2 coastal drive.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dandeli+Karnataka',
+            source: { label: 'Dandeli December Weather Guide', url: 'https://www.dandeli.com/besttime.php' }
+          }
+        ],
+        menu: {
+          breakfast: 'Palav, Mosaru Gojju, Coffee',
+          lunch: 'Obbattu, Anna, Sambar, Hapla, Uppinakayi, Mosaru',
+          dinner: 'Chicken Masala, Ghee Rice, Veg Kurma'
+        }
+      },
+      day2: {
+        title: 'Day 2 — Mirjan Fort, Honnavar & Eco Beach',
+        date: 'Saturday, Dec 19, 2026',
+        halt: 'Night Halt: Murudeshwara',
+        badgeColor: 'bg-teal-400/20 text-teal-200 border border-teal-300/30',
+        weatherNote: 'Coastal Uttara Kannada is warm and sunny (22°C–30°C). Wear comfortable walking shoes, sunscreen, and a cap.',
+        stops: [
+          {
+            name: 'Mirjan Fort',
+            meta: '8:00 AM – 5:30 PM · Free Entry',
+            desc: 'Historic laterite fort ruins along NH 66 (~11 km from Gokarna), maintained by ASI and surrounded by coastal greenery — great for group photography.',
+            tips: [
+              'Wear grip shoes for walking along the stone ramparts and ruins.',
+              'Carry water; little shade on the upper walls.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Mirjan+Fort+Karnataka&query_place_id=ChIJyyxnh-UnvDsRyONlhTgFy6I',
+            source: { label: 'Mirjan Fort Timings', url: 'https://gokarnatourism.co.in/mirjan-fort-gokarna' }
+          },
+          {
+            name: 'Honnavar Sharavathi Backwater Boating & Mangrove Boardwalk',
+            meta: 'Boating ~5:30 AM – 6:30 PM · Calm Tidal Waters',
+            desc: 'Cruise through peaceful Sharavathi mangrove tunnels and walk the scenic boardwalk over tidal mangrove forests.',
+            tips: [
+              'Keep your phone/camera strapped while leaning over the boat for reflection shots.',
+              'Spot estuarine birds and stay on the wooden boardwalk trail.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Sharavati+Kandla+Mangrove+Boardwalk+Honnavar&query_place_id=ChIJ0WiW21Q7vDsRuXpuKmmI6gI',
+            source: { label: 'Honnavar Backwaters Guide', url: 'https://visithonnavar.com/' }
+          },
+          {
+            name: 'Kasarkod Eco Beach & Drive to Murudeshwara',
+            meta: 'Blue Flag Beach · Gates ~8:00 AM – 7:00 PM',
+            desc: 'Clean, eco-certified Blue Flag beach near the Sharavathi estuary, ideal for late afternoon sea breeze and sunset before halting at Murudeshwara.',
+            tips: [
+              'Carry your own small trash bag — littering is strictly discouraged to maintain Blue Flag status.',
+              'Best light is 4:30 PM onward toward sunset.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Eco+Beach+Kasarkod+Honnavar&query_place_id=ChIJU0TaSkI6vDsRFdgfmdZu23I',
+            source: { label: 'Kasarkod Eco Beach Info', url: 'https://honavar.com/places/eco-beach/' }
+          }
+        ],
+        menu: {
+          breakfast: 'Poori, Saagu, Pongal, Coffee',
+          lunch: 'Anna, Sambar, Hapla, Uppinakayi, Sweet',
+          dinner: 'Chicken Biryani, Mosaru Gojju'
+        }
+      },
+      day3: {
+        title: 'Day 3 — Temples, Coastal Beaches & Night Return',
+        date: 'Sunday, Dec 20 – Mon, Dec 21, 2026',
+        halt: 'Dec 20 Night Return (Dec 21 Arrival)',
+        badgeColor: 'bg-amber-400/20 text-amber-200 border border-amber-300/30',
+        weatherNote: 'Important: Today includes TWO major temples with strict dress codes. Keep modest traditional/formal clothes handy alongside beach wear!',
+        stops: [
+          {
+            name: 'Murudeshwara Temple, 123 ft Shiva Statue & Beach',
+            meta: '6:00 AM–1:00 PM & 3:00–8:30 PM · Free Entry · Gopura Lift ~₹10–20',
+            desc: 'Iconic Shiva temple on Kanduka Hill surrounded by the Arabian Sea on three sides, featuring the 123 ft Shiva statue and 20-storey Raja Gopura lift.',
+            tips: [
+              'Strict inner-sanctum dress code: Men — dhoti or formal trousers; Women — saree or chudidar with dupatta. No shorts, sleeveless tops, or ripped jeans.',
+              'Early morning (6:00–7:30 AM) is calmest; take the Raja Gopura lift (~₹10–₹20) for panoramic coastal views.',
+              'Leave footwear at the entrance counter (small cash handy); no sanctum photography.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Murudeshwar+Temple+Karnataka&query_place_id=ChIJre3gktFGvDsR4e9TZr0WxYc',
+            source: { label: 'Karnataka Tourism — Murudeshwara', url: 'https://karnatakatourism.org/destinations/murudeshwara/' }
+          },
+          {
+            name: 'Maravanthe Beach',
+            meta: 'Scenic NH 66 Coastal Stretch · ~30 km north of Malpe',
+            desc: 'One of Karnataka’s most photographed stretches, where the Arabian Sea borders one side of NH 66 and the Souparnika River flows right beside the other.',
+            tips: [
+              'Watch out for highway traffic while crossing for photos between the river and sea.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Maravanthe+Beach+Karnataka&query_place_id=ChIJ-7_Jmn-MvDsRUuqyVatAr6Q',
+            source: { label: 'Karnataka Tourism — Maravanthe & Malpe', url: 'https://karnatakatourism.org/attractions/malpe-beach/' }
+          },
+          {
+            name: 'Malpe Beach & Sea Walk',
+            meta: '6:00 AM – 7:00 PM · Beach Free · Sea Walk ~₹20',
+            desc: 'Golden-sand beach 6 km from Udupi with a 450m Sea Walk promenade overlooking the Arabian Sea and harbour.',
+            tips: [
+              'Do not enter the water from the Sea Walk rocks; stick to designated shallow beach areas.',
+              'Keep ₹20 cash/UPI if you walk the 450m Malpe Sea Walk.'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Malpe+Beach+Udupi&query_place_id=ChIJvbn4Pxq8vDsRwrmrwUG9XXw',
+            source: { label: 'Karnataka Tourism — Malpe Beach', url: 'https://karnatakatourism.org/attractions/malpe-beach/' }
+          },
+          {
+            name: 'Udupi Sri Krishna Matha & Night Return',
+            meta: '5:00 AM–1:00 PM & 3:30–9:00 PM · Evening Puja ~7:30 PM',
+            desc: '13th-century Krishna Matha founded by Madhvacharya, where devotees view Lord Krishna through the 9-holed silver Navagraha Kindi window.',
+            tips: [
+              'Strict dress code: Traditional wear required (men bare-chested inside; women saree/salwar). Jeans, T-shirts, sleeveless tops & shorts are not allowed.',
+              'Darshan pauses 1:00 PM – 3:30 PM; phone/camera photography is banned inside the sanctum and near Navagraha Kindi.',
+              'Do a final tally of your personal expenses in the Accountant tab before boarding the night return bus!'
+            ],
+            mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Udupi+Shri+Krishna+Matha&query_place_id=ChIJ8WhL-6G7vDsRLmGC0YfatfY',
+            source: { label: 'Udupi Sri Krishna Matha Guide', url: 'https://divyadarshan360.com/blog/temple/popular/udupi-sri-krishna-matha-karnataka' }
+          }
+        ],
+        menu: {
+          breakfast: 'Vangi Bath, Chutney, Coffee',
+          lunch: 'Anna, Sambar, Hapla, Uppinakayi, Sweet, Mosaru',
+          dinner: 'Chitranna, Mosaranna'
+        }
+      }
+    };
+
+    const CATEGORY_COLORS = {
+      'Snacks & Drinks': '#34d399',
+      'Extra Activities': '#2dd4bf',
+      'Entry / Temple': '#fbbf24',
+      'Souvenirs': '#a78bfa',
+      'Emergency / Misc': '#fb7185'
+    };
+
+    let state = {
+      activeTab: 'home',
+      activeGuideDay: 'day1',
+      budget: 1500,
+      expenses: [],
+      expenseFilterDay: 'all',
+      checklist: DEFAULT_CHECKLIST.map(item => ({ ...item })),
+      sosContacts: []
+    };
+
+    let expenseChart = null;
+    let tripMap = null;
+    let userMarker = null;
+    let userPulseCircle = null;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.budget === 'number' && parsed.budget >= 100) state.budget = parsed.budget;
+          if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
+          if (Array.isArray(parsed.checklist)) state.checklist = parsed.checklist;
+          if (Array.isArray(parsed.sosContacts)) state.sosContacts = parsed.sosContacts;
+          if (['home', 'map', 'guide', 'accountant', 'prep'].includes(parsed.activeTab)) state.activeTab = parsed.activeTab;
+          if (['dec17', 'day1', 'day2', 'day3'].includes(parsed.activeGuideDay)) state.activeGuideDay = parsed.activeGuideDay;
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          budget: state.budget,
+          expenses: state.expenses,
+          checklist: state.checklist,
+          sosContacts: state.sosContacts,
+          activeTab: state.activeTab,
+          activeGuideDay: state.activeGuideDay
+        }));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function formatINR(num) {
+      const safe = Number.isFinite(num) ? Math.round(num) : 0;
+      return '₹' + safe.toLocaleString('en-IN');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-[-8px]');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-8px]');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      const dep = new Date('2026-12-17T21:30:00+05:30');
+      const day1End = new Date('2026-12-18T23:59:59+05:30');
+      const day2End = new Date('2026-12-19T23:59:59+05:30');
+      const tripEnd = new Date('2026-12-21T08:00:00+05:30');
+
+      const badge = document.getElementById('trip-status-badge');
+      const primary = document.getElementById('countdown-primary');
+      const sub = document.getElementById('countdown-sub');
+      if (!badge || !primary || !sub) return;
+
+      if (now < dep) {
+        const diffMs = dep - now;
+        const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const hrs = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diffMs / (1000 * 60)) % 60);
+        primary.textContent = days > 0 ? `${days}d ${hrs}h` : `${hrs}h ${mins}m`;
+        sub.textContent = 'until Dec 17, 9:30 PM IST';
+      } else if (now <= day1End) {
+        badge.innerHTML = '<span class="live-dot"></span> LIVE · Day 1 in Dandeli';
+        primary.textContent = 'Day 1';
+        sub.textContent = 'River sports & campfire night';
+      } else if (now <= day2End) {
+        badge.innerHTML = '<span class="live-dot"></span> LIVE · Day 2 Coastal Drive';
+        primary.textContent = 'Day 2';
+        sub.textContent = 'Honnavar → Murudeshwara';
+      } else if (now <= tripEnd) {
+        badge.innerHTML = '<span class="live-dot"></span> LIVE · Day 3 Finale & Return';
+        primary.textContent = 'Day 3';
+        sub.textContent = 'Temples, beaches & night bus';
+      } else {
+        badge.textContent = 'Trip Completed';
+        primary.textContent = 'Memories!';
+        sub.textContent = 'Dec 17–21, 2026';
+      }
+    }
+
+    function initOrRefreshMap() {
+      const mapEl = document.getElementById('trip-map');
+      if (!mapEl || typeof L === 'undefined') return;
+      if (!tripMap) {
+        tripMap = L.map('trip-map', { scrollWheelZoom: false }).setView([14.28, 74.55], 8);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 18
+        }).addTo(tripMap);
+
+        const latLngs = ROUTE_PINS.map(p => [p.lat, p.lng]);
+        L.polyline(latLngs, { color: '#10b981', weight: 4, dashArray: '8, 8', opacity: 0.9 }).addTo(tripMap);
+
+        ROUTE_PINS.forEach(p => {
+          const marker = L.circleMarker([p.lat, p.lng], {
+            radius: 8,
+            fillColor: p.color,
+            color: '#022c22',
+            weight: 2.5,
+            opacity: 1,
+            fillOpacity: 0.95
+          }).addTo(tripMap);
+          marker.bindPopup(
+            `<div style="font-family:Inter,sans-serif;font-size:12px;line-height:1.5;">
+              <div style="font-weight:700;color:#6ee7b7;">${escapeHtml(p.day)}</div>
+              <div style="font-weight:700;color:#ffffff;margin-bottom:4px;">${escapeHtml(p.name)}</div>
+              <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" style="color:#34d399;font-weight:600;text-decoration:underline;">Open in Google Maps &rarr;</a>
+            </div>`
+          );
+        });
+
+        tripMap.fitBounds(latLngs, { padding: [28, 28] });
+      } else {
+        setTimeout(() => tripMap.invalidateSize(), 120);
+      }
+    }
+
+    function updateLivePositionUI(lat, lng, modeLabel) {
+      initOrRefreshMap();
+
+      // Find nearest trip stop
+      let nearest = ROUTE_PINS[0];
+      let minKm = Infinity;
+      ROUTE_PINS.forEach(p => {
+        const d = haversineKm(lat, lng, p.lat, p.lng);
+        if (d < minKm) {
+          minKm = d;
+          nearest = p;
+        }
+      });
+
+      const endStop = ROUTE_PINS[ROUTE_PINS.length - 1];
+      const distToEnd = haversineKm(lat, lng, endStop.lat, endStop.lng);
+      const nextStop = ROUTE_PINS[Math.min(nearest.id + 1, ROUTE_PINS.length - 1)];
+      const progressPct = Math.max(8, Math.min(100, Math.round(((nearest.id + 0.5) / ROUTE_PINS.length) * 100)));
+
+      document.getElementById('live-gps-badge').textContent = `${modeLabel} · ${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`;
+      document.getElementById('live-current-place').textContent = minKm < 5
+        ? `At ${nearest.shortName} (${nearest.day})`
+        : `Near ${nearest.shortName} (~${Math.round(minKm)} km away)`;
+      document.getElementById('live-current-detail').textContent = nearest.id < ROUTE_PINS.length - 1
+        ? `Next stop: ${nextStop.shortName}`
+        : 'You have reached the final stop!';
+      document.getElementById('live-dist-end').textContent = `${Math.round(distToEnd)} km to Udupi Temple`;
+      document.getElementById('route-progress-fill').style.width = `${progressPct}%`;
+
+      const navBtn = document.getElementById('live-nav-next-btn');
+      if (navBtn) {
+        navBtn.href = `https://www.google.com/maps/dir/?api=1&origin=${lat.toFixed(5)},${lng.toFixed(5)}&destination=${nextStop.lat},${nextStop.lng}&travelmode=driving`;
+        navBtn.innerHTML = `<i data-lucide="navigation-2" class="w-3.5 h-3.5"></i> Navigate to ${escapeHtml(nextStop.shortName)}`;
+        if (window.lucide) lucide.createIcons();
+      }
+
+      if (tripMap && typeof L !== 'undefined') {
+        if (userMarker) tripMap.removeLayer(userMarker);
+        if (userPulseCircle) tripMap.removeLayer(userPulseCircle);
+
+        userPulseCircle = L.circleMarker([lat, lng], {
+          radius: 18,
+          fillColor: '#34d399',
+          color: '#34d399',
+          weight: 1,
+          fillOpacity: 0.25
+        }).addTo(tripMap);
+
+        userMarker = L.circleMarker([lat, lng], {
+          radius: 8,
+          fillColor: '#ffffff',
+          color: '#059669',
+          weight: 3.5,
+          fillOpacity: 1
+        }).addTo(tripMap);
+
+        userMarker.bindPopup(
+          `<div style="font-family:Inter,sans-serif;font-size:12px;">
+            <strong style="color:#34d399;">You Are Here (${escapeHtml(modeLabel)})</strong><br/>
+            Nearest: ${escapeHtml(nearest.shortName)} (${Math.round(minKm)} km)
+          </div>`
+        ).openPopup();
+
+        tripMap.flyTo([lat, lng], 11, { duration: 0.8 });
+      }
+    }
+
+    function requestLiveLocation() {
+      if (!navigator.geolocation) {
+        showToast('GPS not supported in this browser — tap any checkpoint below to preview.');
+        return;
+      }
+      showToast('Finding your live GPS location...');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          updateLivePositionUI(pos.coords.latitude, pos.coords.longitude, 'Live GPS');
+          showToast('Current GPS position updated on your route map!');
+        },
+        () => {
+          showToast('Location access blocked in preview — tap any stop below to simulate live tracking, or allow GPS on your phone.');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function renderMapCheckpoints() {
+      const grid = document.getElementById('map-checkpoints-grid');
+      if (!grid) return;
+      grid.innerHTML = ROUTE_PINS.map(p => `
+        <div class="p-3 rounded-2xl bg-black/25 border border-emerald-300/15 hover:border-emerald-300/40 transition-all flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">${escapeHtml(p.day)}</span>
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}"></span>
+            </div>
+            <div class="font-bold text-xs sm:text-sm text-white mt-0.5">${escapeHtml(p.name)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 pt-1">
+            <button type="button" data-sim-stop="${p.id}" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-300/25 text-emerald-200 text-[11px] font-semibold transition-colors">
+              Focus Here
+            </button>
+            <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-[11px] font-semibold inline-flex items-center gap-1">
+              Maps <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === `panel-${tab}`);
+      });
+
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        const active = btn.dataset.tabBtn === tab;
+        btn.className = active
+          ? 'nav-pill px-3.5 py-1.5 rounded-xl text-xs lg:text-sm font-bold transition-all flex items-center gap-1.5 bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 shadow-md'
+          : 'nav-pill px-3.5 py-1.5 rounded-xl text-xs lg:text-sm font-medium transition-all flex items-center gap-1.5 text-emerald-100/80 hover:text-white hover:bg-white/10';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tabBtn === tab;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-emerald-300 bg-emerald-400/15 border border-emerald-300/25 transition-all'
+          : 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium text-emerald-100/60 hover:text-emerald-100 transition-all';
+      });
+
+      if (tab === 'accountant') {
+        renderExpenseChart();
+      }
+      if (tab === 'map') {
+        setTimeout(initOrRefreshMap, 80);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderGuide() {
+      const dayKey = state.activeGuideDay;
+      const data = GUIDE_DATA[dayKey];
+      if (!data) return;
+
+      document.querySelectorAll('.guide-pill').forEach(btn => {
+        const active = btn.dataset.guideDay === dayKey;
+        btn.className = active
+          ? 'guide-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 border-emerald-300 shadow-md'
+          : 'guide-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all border bg-white/5 text-emerald-100/80 border-emerald-300/20 hover:bg-white/10';
+      });
+
+      const container = document.getElementById('guide-content');
+      if (!container) return;
+
+      const stopsHtml = data.stops.map((stop, idx) => `
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+              <div>
+                <h4 class="font-bold text-white text-sm sm:text-base">${escapeHtml(stop.name)}</h4>
+                <div class="text-xs text-emerald-300 font-medium mt-0.5">${escapeHtml(stop.meta)}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${stop.mapsUrl ? `<a href="${escapeHtml(stop.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 px-2.5 py-1 rounded-lg transition-colors">Google Maps <i data-lucide="map-pin" class="w-3 h-3"></i></a>` : ''}
+              ${stop.source ? `<a href="${escapeHtml(stop.source.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-200 hover:text-white bg-white/10 px-2.5 py-1 rounded-lg border border-emerald-300/20">Info <i data-lucide="external-link" class="w-3 h-3"></i></a>` : ''}
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">${escapeHtml(stop.desc)}</p>
+          <ul class="space-y-1.5 pt-1">
+            ${stop.tips.map(t => `
+              <li class="flex items-start gap-2 text-xs text-emerald-50/90">
+                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+                <span>${escapeHtml(t)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('');
+
+      const menuHtml = data.menu ? `
+        <div class="glass-card rounded-3xl p-5 bg-gradient-to-br from-emerald-500/20 to-teal-900/35 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-bold text-white text-sm sm:text-base flex items-center gap-2">
+              <i data-lucide="utensils" class="w-4 h-4 text-emerald-300"></i> Included Package Menu
+            </h4>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[11px] font-extrabold">Paid in ₹4,000</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-black/30 rounded-2xl p-3.5 border border-emerald-300/15">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Breakfast</div>
+              <p class="text-xs sm:text-sm font-medium text-white mt-1">${escapeHtml(data.menu.breakfast)}</p>
+            </div>
+            <div class="bg-black/30 rounded-2xl p-3.5 border border-emerald-300/15">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Lunch</div>
+              <p class="text-xs sm:text-sm font-medium text-white mt-1">${escapeHtml(data.menu.lunch)}</p>
+            </div>
+            <div class="bg-black/30 rounded-2xl p-3.5 border border-emerald-300/15">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Night Dinner</div>
+              <p class="text-xs sm:text-sm font-medium text-white mt-1">${escapeHtml(data.menu.dinner)}</p>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div class="glass-card rounded-2xl p-4 text-xs text-emerald-100/80 flex items-center gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+          <span>Package meals start from Day 1 Breakfast in Dandeli. Eat dinner before boarding or pack light bus snacks!</span>
+        </div>
+      `;
+
+      container.innerHTML = `
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-white text-base sm:text-lg">${escapeHtml(data.title)}</h3>
+              <p class="text-xs text-emerald-200/70">${escapeHtml(data.date)}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${data.badgeColor}">${escapeHtml(data.halt)}</span>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-400/15 border border-amber-300/25 text-xs text-amber-100 flex items-start gap-2">
+            <i data-lucide="sun" class="w-4 h-4 text-amber-300 shrink-0 mt-0.5"></i>
+            <span>${escapeHtml(data.weatherNote)}</span>
+          </div>
+        </div>
+        ${menuHtml}
+        <div class="space-y-3">${stopsHtml}</div>
+      `;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAccountant() {
+      const totalSpent = state.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      const remaining = state.budget - totalSpent;
+      const pct = state.budget > 0 ? Math.min(100, Math.round((totalSpent / state.budget) * 100)) : 0;
+      const upiTotal = state.expenses.filter(e => e.payment === 'UPI').reduce((s, e) => s + Number(e.amount || 0), 0);
+      const cashTotal = state.expenses.filter(e => e.payment === 'Cash').reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      document.getElementById('budget-input').value = state.budget;
+      document.getElementById('acc-budget-val').textContent = formatINR(state.budget);
+      document.getElementById('acc-spent-val').textContent = formatINR(totalSpent);
+      document.getElementById('acc-remaining-val').textContent = formatINR(remaining);
+      document.getElementById('acc-grand-total').textContent = formatINR(PACKAGE_FEE + totalSpent);
+      document.getElementById('acc-progress-label').textContent = remaining < 0
+        ? `Over pocket-money budget by ${formatINR(Math.abs(remaining))}`
+        : `${pct}% of pocket money used`;
+      document.getElementById('acc-payment-split').textContent = `UPI: ${formatINR(upiTotal)} · Cash: ${formatINR(cashTotal)}`;
+
+      const bar = document.getElementById('acc-progress-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = remaining < 0
+        ? 'h-full rounded-full bg-rose-500 transition-all duration-300'
+        : pct >= 80
+          ? 'h-full rounded-full bg-amber-400 transition-all duration-300'
+          : 'h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300';
+
+      document.getElementById('home-balance-val').textContent = formatINR(remaining);
+      document.getElementById('home-balance-sub').textContent = `${formatINR(totalSpent)} spent of ${formatINR(state.budget)}`;
+
+      document.querySelectorAll('.exp-filter').forEach(btn => {
+        const active = btn.dataset.filterDay === state.expenseFilterDay;
+        btn.className = active
+          ? 'exp-filter px-3 py-1 rounded-xl text-xs font-bold bg-emerald-400 text-slate-950 transition-all'
+          : 'exp-filter px-3 py-1 rounded-xl text-xs font-semibold bg-white/10 text-emerald-100/80 hover:bg-white/15 transition-all';
+      });
+
+      const listEl = document.getElementById('expense-list');
+      const filtered = state.expenseFilterDay === 'all'
+        ? state.expenses
+        : state.expenses.filter(e => e.day === state.expenseFilterDay);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-8 text-center">
+            <p class="text-sm font-semibold text-emerald-100/80">No expenses logged${state.expenseFilterDay !== 'all' ? ' for ' + escapeHtml(state.expenseFilterDay) : ''}.</p>
+            <p class="text-xs text-emerald-200/60 mt-1">All main meals are covered in your ₹4,000 fee — log any personal extras above.</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = filtered.map(exp => `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-white truncate">${escapeHtml(exp.title)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-emerald-200/70">
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-400/15 text-emerald-200 font-semibold">${escapeHtml(exp.category)}</span>
+                <span>·</span>
+                <span>${escapeHtml(exp.day)}</span>
+                <span>·</span>
+                <span>${escapeHtml(exp.payment)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="font-extrabold text-sm text-emerald-300">${formatINR(exp.amount)}</span>
+              <button type="button" data-del-exp="${escapeHtml(exp.id)}" class="p-1.5 rounded-lg text-emerald-200/60 hover:text-rose-400 hover:bg-rose-500/15 transition-colors" aria-label="Delete expense">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      renderExpenseChart();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderExpenseChart() {
+      const emptyEl = document.getElementById('chart-empty-state');
+      const wrapEl = document.getElementById('chart-wrapper');
+      const canvas = document.getElementById('expense-chart');
+      if (!emptyEl || !wrapEl || !canvas) return;
+
+      if (state.expenses.length === 0) {
+        emptyEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        if (expenseChart) {
+          expenseChart.destroy();
+          expenseChart = null;
+        }
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      wrapEl.classList.remove('hidden');
+
+      const totals = {};
+      state.expenses.forEach(e => {
+        totals[e.category] = (totals[e.category] || 0) + Number(e.amount || 0);
+      });
+
+      const labels = Object.keys(totals);
+      const values = labels.map(l => totals[l]);
+      const colors = labels.map(l => CATEGORY_COLORS[l] || '#94a3b8');
+
+      if (expenseChart) {
+        expenseChart.destroy();
+      }
+      if (typeof Chart !== 'undefined') {
+        expenseChart = new Chart(canvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: values,
+              backgroundColor: colors,
+              borderWidth: 2,
+              borderColor: '#042f2e'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#d1fae5',
+                  boxWidth: 10,
+                  padding: 12,
+                  font: { size: 11 }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderChecklist() {
+      const total = state.checklist.length;
+      const done = state.checklist.filter(i => i.checked).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('pack-progress-text').textContent = `${done} of ${total} items packed`;
+      document.getElementById('pack-percent-pill').textContent = `${pct}%`;
+      document.getElementById('pack-progress-bar').style.width = `${pct}%`;
+
+      document.getElementById('home-pack-val').textContent = `${pct}%`;
+      document.getElementById('home-pack-sub').textContent = `${done} of ${total} packed`;
+
+      const groups = {};
+      state.checklist.forEach(item => {
+        if (!groups[item.group]) groups[item.group] = [];
+        groups[item.group].push(item);
+      });
+
+      const container = document.getElementById('packing-groups');
+      container.innerHTML = Object.entries(groups).map(([groupName, items]) => `
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300">${escapeHtml(groupName)}</h4>
+          <div class="space-y-1.5">
+            ${items.map(item => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border ${item.checked ? 'bg-emerald-500/20 border-emerald-400/40' : 'bg-black/25 border-emerald-300/15'} transition-colors">
+                <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                  <input type="checkbox" data-check-id="${escapeHtml(item.id)}" ${item.checked ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-400 shrink-0 cursor-pointer" />
+                  <span class="text-xs sm:text-sm ${item.checked ? 'line-through text-emerald-200/50' : 'text-emerald-50 font-medium'}">${escapeHtml(item.label)}</span>
+                </label>
+                ${item.custom ? `<button type="button" data-del-pack="${escapeHtml(item.id)}" class="p-1 text-emerald-200/60 hover:text-rose-400" aria-label="Remove item"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function addExpense(title, amount, category, day, payment) {
+      const cleanAmt = Number(amount);
+      if (!title.trim() || !Number.isFinite(cleanAmt) || cleanAmt <= 0) return;
+      state.expenses.unshift({
+        id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: title.trim(),
+        amount: Math.round(cleanAmt),
+        category,
+        day,
+        payment,
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      renderAccountant();
+      showToast(`Logged ${formatINR(cleanAmt)} for ${title.trim()}`);
+    }
+
+    function copyExpenseReport() {
+      const totalSpent = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const remaining = state.budget - totalSpent;
+      const lines = [
+        'Dandeli & Coastal Karnataka Trip Expense Summary (Dec 17–21, 2026)',
+        `Package Fee (Paid): ${formatINR(PACKAGE_FEE)}`,
+        `Personal Budget: ${formatINR(state.budget)}`,
+        `Personal Spent: ${formatINR(totalSpent)}`,
+        `Remaining Pocket Money: ${formatINR(remaining)}`,
+        `Total Trip Outlay: ${formatINR(PACKAGE_FEE + totalSpent)}`,
+        '',
+        'Personal Expenses:'
+      ];
+      if (state.expenses.length === 0) {
+        lines.push('- None logged yet');
+      } else {
+        state.expenses.forEach(e => {
+          lines.push(`- [${e.day}] ${e.title}: ${formatINR(e.amount)} (${e.category}, ${e.payment})`);
+        });
+      }
+      const text = lines.join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Expense report copied to clipboard!');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Expense report copied to clipboard!');
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function toggleModal(id, open) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (open) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    function renderSosContacts() {
+      const list = document.getElementById('sos-contacts-list');
+      if (!list) return;
+      if (!state.sosContacts || state.sosContacts.length === 0) {
+        list.innerHTML = '<p class="text-[11px] text-emerald-200/60 text-center py-2">Save your faculty coordinator, bus driver, or family numbers here for one-tap calling.</p>';
+        return;
+      }
+      list.innerHTML = state.sosContacts.map(c => `
+        <div class="p-2.5 rounded-xl bg-black/30 border border-emerald-300/15 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-white truncate">${escapeHtml(c.name)}</div>
+            <div class="text-[11px] text-emerald-200/75">${escapeHtml(c.phone)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a href="tel:${escapeHtml(c.phone.replace(/[^+\d]/g, ''))}" class="px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 font-bold text-[11px] inline-flex items-center gap-1">
+              <i data-lucide="phone" class="w-3 h-3"></i> Call
+            </a>
+            <button type="button" data-del-sos="${escapeHtml(c.id)}" class="p-1 text-emerald-200/60 hover:text-rose-400" aria-label="Remove contact">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function shareSosLocation() {
+      if (!navigator.geolocation) {
+        showToast('GPS unavailable here — open Google Maps to share your live location.');
+        return;
+      }
+      showToast('Getting your live GPS coordinates for SOS...');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          const msg = `SOS / Need Help! My live trip location: https://maps.google.com/?q=${lat},${lng}`;
+          if (navigator.share) {
+            navigator.share({ title: 'TripMate SOS Location', text: msg }).catch(() => fallbackCopy(msg));
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(msg).then(() => showToast('Live SOS location link copied!')).catch(() => fallbackCopy(msg));
+          } else {
+            fallbackCopy(msg);
+          }
+        },
+        () => {
+          showToast('Allow location permission on your phone to copy your live SOS GPS link.');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function enableBrowserNotifications() {
+      if (typeof Notification === 'undefined') {
+        showToast('Browser notifications work once hosted on HTTPS (GitHub Pages) on your phone.');
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          try {
+            new Notification('TripMate Alerts Active!', {
+              body: 'Departure at 9:30 PM on Dec 17. Have a safe Dandeli & Coastal Karnataka trip!'
+            });
+          } catch (e) {
+            // Fallback toast if constructor is restricted
+          }
+          showToast('Device notifications enabled!');
+        } else {
+          showToast('Notification permission not granted — you will still see in-app alerts.');
+        }
+      }).catch(() => {
+        showToast('Open the hosted GitHub Pages link on your phone to enable push alerts.');
+      });
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-tab-btn]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tabBtn));
+      });
+
+      document.querySelectorAll('[data-jump-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
+      });
+
+      document.querySelectorAll('[data-open-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeGuideDay = btn.dataset.openDay;
+          saveState();
+          renderGuide();
+          switchTab('guide');
+        });
+      });
+
+      document.querySelectorAll('.guide-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeGuideDay = btn.dataset.guideDay;
+          saveState();
+          renderGuide();
+        });
+      });
+
+      document.getElementById('locate-me-btn').addEventListener('click', requestLiveLocation);
+
+      document.getElementById('fit-route-btn').addEventListener('click', () => {
+        initOrRefreshMap();
+        if (tripMap) {
+          tripMap.fitBounds(ROUTE_PINS.map(p => [p.lat, p.lng]), { padding: [28, 28] });
+        }
+      });
+
+      document.getElementById('map-checkpoints-grid').addEventListener('click', e => {
+        const btn = e.target.closest('[data-sim-stop]');
+        if (!btn) return;
+        const stop = ROUTE_PINS.find(p => String(p.id) === btn.dataset.simStop);
+        if (stop) {
+          updateLivePositionUI(stop.lat, stop.lng, 'Checkpoint Preview');
+        }
+      });
+
+      document.getElementById('home-preview-alert-btn').addEventListener('click', () => {
+        showToast('Day 1 Alert Preview: Dandeli river sports today! Pack quick-dry gear & jacket (14°C night). Breakfast: Palav & coffee!');
+      });
+
+      document.getElementById('open-install-modal-btn').addEventListener('click', () => toggleModal('install-modal', true));
+      document.getElementById('close-install-modal-btn').addEventListener('click', () => toggleModal('install-modal', false));
+      document.getElementById('done-install-modal-btn').addEventListener('click', () => toggleModal('install-modal', false));
+      document.getElementById('open-sos-modal-btn').addEventListener('click', () => toggleModal('sos-modal', true));
+      document.getElementById('close-sos-modal-btn').addEventListener('click', () => toggleModal('sos-modal', false));
+      document.getElementById('sos-share-gps-btn').addEventListener('click', shareSosLocation);
+      document.getElementById('enable-browser-notif-btn').addEventListener('click', enableBrowserNotifications);
+
+      document.getElementById('sos-contact-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const nameEl = document.getElementById('sos-name');
+        const phoneEl = document.getElementById('sos-phone');
+        const name = nameEl.value.trim();
+        const phone = phoneEl.value.trim();
+        if (!name || !phone) return;
+        state.sosContacts.push({ id: 'sos_' + Date.now(), name, phone });
+        nameEl.value = '';
+        phoneEl.value = '';
+        saveState();
+        renderSosContacts();
+        showToast(`Saved emergency contact: ${name}`);
+      });
+
+      document.getElementById('sos-contacts-list').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-sos]');
+        if (!delBtn) return;
+        state.sosContacts = state.sosContacts.filter(c => c.id !== delBtn.dataset.delSos);
+        saveState();
+        renderSosContacts();
+        showToast('Contact removed');
+      });
+
+      document.getElementById('budget-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const val = Number(document.getElementById('budget-input').value);
+        if (Number.isFinite(val) && val >= 100) {
+          state.budget = Math.round(val);
+          saveState();
+          renderAccountant();
+          showToast(`Personal pocket-money budget set to ${formatINR(state.budget)}`);
+        }
+      });
+
+      document.querySelectorAll('[data-quick-add]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [title, amount, category, day, payment] = btn.dataset.quickAdd.split('|');
+          addExpense(title, Number(amount), category, day, payment);
+        });
+      });
+
+      document.getElementById('expense-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const titleEl = document.getElementById('exp-title');
+        const amtEl = document.getElementById('exp-amount');
+        const catEl = document.getElementById('exp-category');
+        const dayEl = document.getElementById('exp-day');
+        const payEl = document.getElementById('exp-payment');
+
+        addExpense(titleEl.value, amtEl.value, catEl.value, dayEl.value, payEl.value);
+        titleEl.value = '';
+        amtEl.value = '';
+      });
+
+      document.querySelectorAll('.exp-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.expenseFilterDay = btn.dataset.filterDay;
+          renderAccountant();
+        });
+      });
+
+      document.getElementById('expense-list').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-exp]');
+        if (!delBtn) return;
+        const id = delBtn.dataset.delExp;
+        state.expenses = state.expenses.filter(item => item.id !== id);
+        saveState();
+        renderAccountant();
+        showToast('Expense removed');
+      });
+
+      document.getElementById('copy-summary-btn').addEventListener('click', copyExpenseReport);
+
+      document.getElementById('open-reset-modal-btn').addEventListener('click', () => toggleModal('reset-modal', true));
+      document.getElementById('cancel-reset-btn').addEventListener('click', () => toggleModal('reset-modal', false));
+      document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+        state.expenses = [];
+        saveState();
+        renderAccountant();
+        toggleModal('reset-modal', false);
+        showToast('All personal expenses cleared');
+      });
+
+      document.getElementById('packing-groups').addEventListener('change', e => {
+        const cb = e.target.closest('[data-check-id]');
+        if (!cb) return;
+        const id = cb.dataset.checkId;
+        const item = state.checklist.find(i => i.id === id);
+        if (item) {
+          item.checked = cb.checked;
+          saveState();
+          renderChecklist();
+      renderSosContacts();
+        }
+      });
+
+      document.getElementById('packing-groups').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-pack]');
+        if (!delBtn) return;
+        const id = delBtn.dataset.delPack;
+        state.checklist = state.checklist.filter(i => i.id !== id);
+        saveState();
+        renderChecklist();
+      });
+
+      document.getElementById('add-pack-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('new-pack-input');
+        const label = input.value.trim();
+        if (!label) return;
+        state.checklist.push({
+          id: 'custom_' + Date.now(),
+          group: 'Custom Additions',
+          label,
+          checked: false,
+          custom: true
+        });
+        input.value = '';
+        saveState();
+        renderChecklist();
+        showToast(`Added "${label}" to checklist`);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindEvents();
+      updateCountdown();
+      setInterval(updateCountdown, 60000);
+      renderMapCheckpoints();
+      renderGuide();
+      renderAccountant();
+      renderChecklist();
+      switchTab(state.activeTab);
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+
+  <script type="module">
+    // Firebase configuration: fill these values from Firebase Console -> Project settings.
+    // Replace ADMIN_UID with the UID of your admin account. Firestore rules enforce this too.
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { getFirestore, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    const FIREBASE_CONFIG = {
+      apiKey: 'YOUR_FIREBASE_API_KEY',
+      authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
+      projectId: 'YOUR_PROJECT_ID',
+      storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+      messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+      appId: 'YOUR_FIREBASE_APP_ID'
+    };
+    const ADMIN_UID = 'YOUR_ADMIN_USER_UID';
+    const isConfigured = Object.values(FIREBASE_CONFIG).every(v => v && !String(v).startsWith('YOUR_')) && ADMIN_UID && !ADMIN_UID.startsWith('YOUR_');
+    const $ = id => document.getElementById(id);
+    let auth = null, db = null, stopAnnouncements = null;
+
+    function setAdminStatus(message, isError=false) {
+      const el = $('admin-connection-status');
+      if (!el) return;
+      el.textContent = message;
+      el.className = 'text-xs rounded-xl p-3 border ' + (isError ? 'text-rose-200 bg-rose-400/10 border-rose-300/20' : 'text-emerald-200 bg-emerald-400/10 border-emerald-300/20');
+    }
+    function showAnnouncement(data) {
+      const area = $('broadcast-area');
+      if (!area) return;
+      if (!data) { area.classList.add('hidden'); return; }
+      $('broadcast-title').textContent = data.title || 'Trip update';
+      $('broadcast-message').textContent = data.message || '';
+      const date = data.createdAt?.toDate ? data.createdAt.toDate() : null;
+      $('broadcast-time').textContent = date ? date.toLocaleString() : 'Just published';
+      area.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+    function listenForAnnouncements() {
+      if (!db || stopAnnouncements) return;
+      const q = query(collection(db, 'announcements'), orderBy('createdAt', 'desc'), limit(1));
+      stopAnnouncements = onSnapshot(q, snap => {
+        if (snap.empty) { showAnnouncement(null); return; }
+        const doc = snap.docs[0];
+        showAnnouncement(doc.data());
+      }, err => console.warn('Announcement listener:', err));
+    }
+    function updateAdminUI(user) {
+      const allowed = !!user && user.uid === ADMIN_UID;
+      $('admin-login-form').classList.toggle('hidden', allowed);
+      $('admin-compose').classList.toggle('hidden', !allowed);
+      if (allowed) $('admin-signed-in-as').textContent = 'Signed in: ' + (user.email || 'Admin');
+    }
+    $('open-admin-modal-btn')?.addEventListener('click', () => { $('admin-modal').classList.remove('hidden'); $('admin-modal').classList.add('flex'); });
+    $('close-admin-modal-btn')?.addEventListener('click', () => { $('admin-modal').classList.add('hidden'); $('admin-modal').classList.remove('flex'); });
+
+    if (!isConfigured) {
+      setAdminStatus('Firebase setup required. The page preview works, but cross-device announcements will activate only after you add your Firebase config and admin UID.');
+    } else {
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        auth = getAuth(app); db = getFirestore(app);
+        setAdminStatus('Connected to Firebase. Sign in with the admin account to publish announcements.');
+        listenForAnnouncements();
+        onAuthStateChanged(auth, user => {
+          updateAdminUI(user);
+          if (user && user.uid !== ADMIN_UID) { setAdminStatus('This account is not authorised as a TripMate admin.', true); signOut(auth); }
+        });
+      } catch (err) { setAdminStatus('Firebase connection failed: ' + err.message, true); }
+    }
+    $('admin-login-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!auth) return setAdminStatus('Configure Firebase first. See SETUP.md.', true);
+      try {
+        await signInWithEmailAndPassword(auth, $('admin-email').value.trim(), $('admin-password').value);
+        showAdminToast('Admin signed in.');
+      } catch (err) { setAdminStatus('Sign-in failed. Check the email, password and Firebase Auth setup.', true); }
+    });
+    $('admin-logout-btn')?.addEventListener('click', async () => { if (auth) await signOut(auth); });
+    $('broadcast-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const user = auth?.currentUser;
+      if (!db || !user || user.uid !== ADMIN_UID) return setAdminStatus('Only the authorised admin can publish.', true);
+      const title = $('broadcast-title-input').value.trim();
+      const message = $('broadcast-message-input').value.trim();
+      if (!title || !message) return;
+      const btn = $('broadcast-send-btn'); btn.disabled = true; btn.textContent = 'Publishing…';
+      try {
+        await addDoc(collection(db, 'announcements'), { title, message, createdAt: serverTimestamp(), createdBy: user.uid });
+        $('broadcast-form').reset();
+        setAdminStatus('Announcement published. It is now available to all TripMate visitors.');
+      } catch (err) { setAdminStatus('Could not publish. Check Firestore rules and your internet connection.', true); }
+      finally { btn.disabled = false; btn.textContent = 'Publish to every user'; }
+    });
+    function showAdminToast(msg) { const el = $('admin-connection-status'); if (el) setAdminStatus(msg); }
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker:', err)));
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "TripMate \u2014 Coastal Karnataka",
+  "short_name": "TripMate",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#021c17",
+  "theme_color": "#042f2e",
+  "description": "Your trip companion and live announcements"
+}
